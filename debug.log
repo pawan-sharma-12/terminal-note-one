@@ -1,0 +1,46 @@
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmd tea.Cmd
+
+	switch msg := msg.(type) {
+
+	case tea.KeyMsg:
+		switch msg.String() {
+
+		case "ctrl+c", "q":
+			return m, tea.Quit
+
+		case "ctrl+n":
+			m.textInputHidden = false
+			m.textInput.Focus()
+			return m, nil
+
+		case "enter":
+			if !m.textInputHidden {
+				filename := m.textInput.Value()
+				if filename != "" {
+					filepath := fmt.Sprintf("%s/%s.md", vaultDir, filename)
+					if _, err := os.Stat(filepath); err == nil {
+						return m, nil
+					}
+					file, err := os.Create(filepath)
+					if err != nil {
+						log.Fatal(err)
+					}
+					m.currentFile = file
+					m.textInputHidden = true
+					m.textInput.SetValue("")
+				}
+				return m, nil
+			}
+		}
+	}
+
+	// ✅ Move this OUTSIDE of the switch — this ensures typing works
+	if !m.textInputHidden {
+		m.textInput, cmd = m.textInput.Update(msg)
+	} else if m.currentFile != nil {
+		m.noteTextArea, cmd = m.noteTextArea.Update(msg)
+	}
+
+	return m, cmd
+}
